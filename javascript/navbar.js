@@ -1,26 +1,11 @@
 function highlightActiveLink() {
     const navLinks = document.querySelectorAll('nav ul li a');
-    const currentLocation = window.location.href;
-    let homeLinkSet = false;
+    const hash = window.location.hash.substring(1) || 'home';
 
-    // Primero, elimina la clase 'active' de todos los enlaces
     navLinks.forEach(link => {
         link.classList.remove('active');
-    });
-
-    // Ahora, verifica cuál debe estar activo
-    navLinks.forEach(link => {
-        const href = link.getAttribute('href');
         const target = link.getAttribute('data-target');
-
-        // Si no hay hash en la URL, activa el enlace de "Home"
-        if (!window.location.hash && target === 'home' && !homeLinkSet) {
-            link.classList.add('active');
-            homeLinkSet = true; // Asegúrate de que sólo se active una vez
-        }
-
-        // Si el hash coincide con el data-target del enlace, actívalo
-        if (window.location.hash === `#${target}`) {
+        if (target === hash) {
             link.classList.add('active');
         }
     });
@@ -34,24 +19,16 @@ function addNavLinkListeners() {
             event.preventDefault();
             const targetSection = this.getAttribute('data-target');
             if (targetSection) {
-                loadComponentWithAnimation('content', `html/${targetSection}.html`);
+                loadComponent('content', `html/${targetSection}.html`);
                 updateURL(targetSection);
-                setActiveLink(this);
+                highlightActiveLink();
             }
         });
     });
 }
 
-function setActiveLink(activeLink) {
-    const navLinks = document.querySelectorAll('nav ul li a');
-    navLinks.forEach(link => {
-        link.classList.remove('active');
-    });
-    activeLink.classList.add('active');
-}
-
 // Ejecuta al cargar la página
 document.addEventListener('DOMContentLoaded', function () {
-    highlightActiveLink();
-    addNavLinkListeners();
+    // delay highlight to ensure nav is loaded
+    setTimeout(highlightActiveLink, 500);
 });

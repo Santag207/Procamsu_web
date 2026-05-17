@@ -1,34 +1,61 @@
 function loadComponent(id, file) {
-    fetch(file)
-        .then(response => response.text())
+    return fetch(file)
+        .then(response => {
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            return response.text();
+        })
         .then(data => {
             const content = document.getElementById(id);
+            if (!content) return;
 
-            // Aplicar animación de salida
-            content.classList.remove('slide-in');
-            content.classList.add('slide-out');
+            // Apply exit animation if it's the main content
+            if (id === 'content') {
+                content.classList.remove('slide-in');
+                content.classList.add('slide-out');
 
-            // Esperar a que la animación de salida termine
-            setTimeout(() => {
-                // Actualizar el contenido solo una vez
-                content.innerHTML = data;
-
-                // Si es el navbar, actualizar los enlaces
-                if (id === 'navbar') {
-                    highlightActiveLink();
-                    addNavLinkListeners();
-                }
-
-                // Remover la clase de salida y aplicar la clase oculta brevemente
-                content.classList.remove('slide-out');
-                content.classList.add('hidden');
-
-                // Después de un breve retraso, mostrar el contenido con la animación de entrada
                 setTimeout(() => {
-                    content.classList.remove('hidden');
-                    content.classList.add('slide-in');
-                }, 100);
-            }, 500); // Tiempo para la animación de salida
+                    content.innerHTML = data;
+                    content.classList.remove('slide-out');
+                    content.classList.add('hidden');
+
+                    // Small delay to ensure browser registered 'hidden' before 'slide-in'
+                    setTimeout(() => {
+                        content.classList.remove('hidden');
+                        content.classList.add('slide-in');
+
+                        // Re-initialize scroll animations if available
+                        if (typeof initScrollReveal === 'function') {
+                            initScrollReveal();
+                        }
+
+                        // Handle internal links in the newly loaded content
+                        addContentLinkListeners(content);
+                    }, 100);
+                }, 500);
+            } else {
+                content.innerHTML = data;
+                // Special handling for navbar/footer
+                if (id === 'navbar') {
+                    if (typeof highlightActiveLink === 'function') highlightActiveLink();
+                    if (typeof addNavLinkListeners === 'function') addNavLinkListeners();
+                }
+            }
         })
         .catch(error => console.error('Error loading component:', error));
+}
+
+// Helper to handle links inside dynamically loaded content (like CTA buttons)
+function addContentLinkListeners(container) {
+    const links = container.querySelectorAll('a[data-target]');
+    links.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const target = this.getAttribute('data-target');
+            if (target) {
+                loadComponent('content', `html/${target}.html`);
+                if (typeof updateURL === 'function') updateURL(target);
+                if (typeof highlightActiveLink === 'function') highlightActiveLink();
+            }
+        });
+    });
 }
